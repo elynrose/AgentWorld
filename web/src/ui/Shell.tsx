@@ -38,7 +38,7 @@ export function Shell() {
     {!world && <VerifyBanner />}
     <main className={world ? 'h-full' : ''}><Outlet /></main>
     <TalkPlayer />
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] lg:hidden">
       {[links[0]!, links[1]!, links[2]!, links[3]!].map(({ to, label, icon: I }) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex h-[58px] flex-col items-center justify-center gap-0.5 text-[12px] ${isActive ? 'text-orange' : 'text-muted'}`}><I size={21} aria-hidden />{label}</NavLink>)}
       <button type="button" onClick={() => setMenu(true)} className="relative flex h-[58px] flex-col items-center justify-center gap-0.5 text-[12px] text-muted"><LayoutGrid size={21} aria-hidden />More{waiting > 0 && <span className="absolute right-[26%] top-2 size-2.5 rounded-full bg-orange" />}</button>
     </nav>

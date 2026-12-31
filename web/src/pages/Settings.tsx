@@ -22,4 +22,4 @@ export default function Settings() {
     <Panel title="Account"><dl className="space-y-3"><div><dt className="text-[13px] text-muted">Email</dt><dd className="break-all">{user.email}</dd></div><div><dt className="text-[13px] text-muted">Member since</dt><dd>{profile.createdAt.toDate().toLocaleDateString()}</dd></div></dl><ActionButton className="mt-5" run={logout}>Sign out</ActionButton></Panel>
   </div></Page>;
 }
-export const Swatch = ({ c }: { c: (typeof CHARACTERS)[number] }) => <svg viewBox="0 0 40 44" className="mx-auto mb-1 h-14" aria-hidden><path d="M6 44c0-11 6-15 14-15s14 4 14 15z" fill={c.sleeve} /><path d="M12 44V31c2-2 14-2 16 0v13z" fill={c.top} /><path d="M17 24h6v7a3 3 0 0 1-6 0z" fill={c.skin} /><ellipse cx="20" cy="17" rx="8" ry="10" fill={c.skin} /><path d="M11 17C9 5 15 3 20 3s11 2 9 14c-1-5-3-7-9-7s-8 2-9 7z" fill={c.hair} /></svg>;
+export const Swatch = ({ c }: { c: (typeof CHARACTERS)[number] }) => <img src={`/people/portrait-${c.id}.webp`} alt="" width={128} height={128} className="mx-auto mb-1 aspect-square w-full max-w-16 rounded-full bg-[#cfd6de] object-cover" />;

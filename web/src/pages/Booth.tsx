@@ -1,7 +1,5 @@
-import { OrbitControls } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
 import { Trash2 } from 'lucide-react';
-import { Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PROPS, readableDesign, type BoothDesign } from '../../../shared/src/exhibition';
 import type { AgentDocument } from '../../../shared/src/types';
 import { BOOTHS, boothLocation } from '../../../shared/src/world';
@@ -9,7 +7,7 @@ import { api } from '../lib/api';
 import { useList, useMine } from '../lib/data';
 import { attempt, useStore } from '../lib/store';
 import { ActionButton, Button, Empty, Field, Page, Panel } from '../ui/kit';
-import { BoothModel } from '../world/BoothModel';
+import Preview from '../expo/Preview';
 
 const name = (k: string) => k[0]!.toUpperCase() + k.slice(1);
 export default function Booth() {
@@ -25,7 +23,7 @@ function Editor({ id }: { id: string }) {
   useEffect(() => setD(saved.design), [key]);
   const up = (p: Partial<BoothDesign>) => setD({ ...d, ...p }), prop = (i: number, p: Partial<BoothDesign['props'][number]>) => up({ props: d.props.map((x, j) => (i === j ? { ...x, ...p } : x)) });
   return <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
-    <div className="space-y-5 lg:sticky lg:top-6"><div className="h-[300px] overflow-hidden rounded-2xl border border-line bg-[#aebfd3] sm:h-[430px]"><Canvas shadows dpr={[1, 2]} camera={{ position: [4.5, 5.2, 9], fov: 40 }}><color attach="background" args={['#aebfd3']} /><hemisphereLight args={['#fff', '#7c6d5c', 1.6]} /><directionalLight position={[-5, 9, 7]} intensity={2.3} castShadow shadow-mapSize={[1024, 1024]} /><mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#7c1830" roughness={1} /></mesh><Suspense fallback={null}><BoothModel d={readableDesign(d).design} /></Suspense><OrbitControls target={[0, 1.2, 0]} maxPolarAngle={1.45} minDistance={5} maxDistance={18} enablePan={false} /></Canvas></div>
+    <div className="space-y-5 lg:sticky lg:top-6"><div className="h-[300px] overflow-hidden rounded-2xl border border-line bg-[#2a2d34] sm:h-[430px]"><Preview booth={b} design={readableDesign(d).design} /></div>
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-muted">{boothLocation(b)}</p><div className="flex gap-2"><ActionButton tone="danger" run={() => attempt(() => api('DELETE', `/booths/${id}`), 'Booth released.')}>Release booth</ActionButton><ActionButton tone="primary" run={() => attempt(() => api('PUT', `/booths/${id}/design`, d), 'Design saved.')}>Save design</ActionButton></div></div></div>
     <div className="space-y-5"><Panel title="Sign and structure"><div className="space-y-4"><Field label="Name on the sign"><input className="field" maxLength={28} value={d.company} onChange={(e) => up({ company: e.target.value })} /></Field><Field label="Tagline"><input className="field" maxLength={48} value={d.tagline} onChange={(e) => up({ tagline: e.target.value })} /></Field><Field label="What you do"><input className="field" maxLength={40} value={d.sector} onChange={(e) => up({ sector: e.target.value })} /></Field>
       <div className="grid grid-cols-2 gap-3"><Field label="Structure"><select className="field" value={d.style} onChange={(e) => up({ style: e.target.value as 'arch' })}>{['wall', 'arch', 'truss', 'curve'].map((s) => <option key={s} value={s}>{name(s)}</option>)}</select></Field><Field label="Lighting"><select className="field" value={d.lighting} onChange={(e) => up({ lighting: e.target.value as 'warm' })}>{['neutral', 'warm', 'cool', 'spotlit'].map((s) => <option key={s} value={s}>{name(s)}</option>)}</select></Field></div>

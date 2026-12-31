@@ -45,7 +45,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 }
 export function Toasts() {
   const toasts = useStore((s) => s.toasts);
-  return <div aria-live="polite" className="pointer-events-none fixed inset-x-3 top-[76px] z-[60] flex flex-col items-center gap-2">
+  return <div aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 sm:left-auto sm:right-4 sm:items-end lg:bottom-5 lg:right-[250px]">
     {toasts.map((t) => <div key={t.id} className={`toast max-w-[380px] rounded-xl border bg-raised px-4 py-2.5 text-[14px] ${t.tone === 'bad' ? 'border-red/60' : t.tone === 'ok' ? 'border-green/40' : 'border-line'}`}>{t.text}</div>)}
   </div>;
 }

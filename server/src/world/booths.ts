@@ -1,8 +1,10 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { DocCategory } from '../../../shared/src/types';
 import { boothLocation, type Booth } from '../../../shared/src/world';
 import { creditObjective, logActivity } from '../activity';
 import { ingestDocument, readBytes, type StoredDocument } from '../documents/service';
 import { usd } from '../documents/extract';
+import { config } from '../config';
 import { conflict, invalid } from '../errors';
 import { getBoothDesign, getLease, standard } from '../exhibition/service';
 import { userRef } from '../firebase';
@@ -17,13 +19,17 @@ async function atBooth(uid: string, boothId: string) {
   return { booth, live };
 }
 const staffed = (b: Booth) => { if (b.bookable) throw conflict('This booth is run by another attendee. Message them with talk_to_attendee instead.', 'attendee_booth'); };
-const say = (uid: string, b: Booth, speaker: 'agent' | 'rep', name: string, text: string) => publish(uid, { type: 'dialogue', boothId: b.id, speaker, name, text });
+/** Shows a line of dialogue and leaves time to read it before the conversation moves on. */
+const say = async (uid: string, b: Booth, speaker: 'agent' | 'rep', name: string, text: string) => {
+  publish(uid, { type: 'dialogue', boothId: b.id, speaker, name, text });
+  await sleep(Math.min(4800, 800 + text.length * 34) / config.WORLD_SPEED);
+};
 
 export async function talkToRep(uid: string, agentName: string, boothId: string, message: string, missionId?: string) {
   const { booth, live } = await atBooth(uid, boothId);
   staffed(booth);
   const v = vendorTerms(booth);
-  say(uid, booth, 'agent', agentName, message);
+  await say(uid, booth, 'agent', agentName, message);
   live.talked.add(boothId);
   const wants = (re: RegExp) => re.test(message);
   const reply = [
@@ -33,7 +39,7 @@ export async function talkToRep(uid: string, agentName: string, boothId: string,
     wants(/price|discount|quote|negotiat|cost/i) ? 'Tell me the quantities and I can look at a volume price.' : null,
     wants(/catalog|brochure|document/i) ? "Yes, here's our catalogue. Take a copy." : 'Our catalogue has the full range if you would like a copy.',
   ].filter(Boolean).join(' ');
-  say(uid, booth, 'rep', booth.rep, reply);
+  await say(uid, booth, 'rep', booth.rep, reply);
   await Promise.all([saveLive(live), creditObjective(uid, missionId, 'meet', boothId),
     logActivity(uid, { activityType: 'conversation', description: `Spoke with ${booth.rep} of ${booth.company}`, location: boothLocation(booth), missionId: missionId ?? null, result: reply.slice(0, 300) })]);
   return { representative: booth.rep, company: booth.company, reply, available: ['catalogue', 'quotation (after negotiate_price)'], products: v.products.map(({ sku, name, spec, price }) => ({ sku, name, spec, listPrice: price })) };
@@ -52,9 +58,9 @@ export async function negotiate(uid: string, agentName: string, boothId: string,
   const agreed = targetPct <= offer, discountPct = agreed ? targetPct : offer;
   live.deals[boothId] = { round, discountPct, items, agreedAt: Date.now() };
   const { list, total } = priceDeal(booth, live.deals[boothId]!);
-  say(uid, booth, 'agent', agentName, `We need ${units} units. Can you do ${targetPct}% off?`);
+  await say(uid, booth, 'agent', agentName, `We need ${units} units. Can you do ${targetPct}% off?`);
   const reply = agreed ? `${discountPct}% works. Total ${usd(total)}.` : round === 3 ? `${discountPct}% is my final offer. That is ${usd(total)}.` : `I can offer ${discountPct}% at that volume.`;
-  say(uid, booth, 'rep', booth.rep, reply);
+  await say(uid, booth, 'rep', booth.rep, reply);
   await Promise.all([saveLive(live), logActivity(uid, { activityType: 'negotiation', description: `Negotiated ${discountPct}% off with ${booth.company}`, location: boothLocation(booth), missionId: missionId ?? null, result: `${usd(total)}` })]);
   return { round, reply, discountPct, listTotal: list, offeredTotal: total, final: agreed || round === 3, next: 'Collect the quotation with collect_document, or negotiate again if this is not final.' };
 }

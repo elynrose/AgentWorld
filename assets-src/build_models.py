@@ -78,52 +78,6 @@ def join(name, objs, origin=(0, 0, 0)):
 def export(name):
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False, export_animations=False, export_cameras=False, export_lights=False)
 
-# ---------------------------------------------------------------- people (facing -Y, which becomes +Z in glTF)
-def person(style, crowd=False):
-    reset()
-    skin, hair, top, sleeve = mat("skin", "#7a4b2c", .6), mat("hair", "#17110d", .9), mat("top", "#1f4fbf", .75), mat("sleeve", "#f2f2f2", .75)
-    legs, shoe, trim, eye = mat("legs", "#26324a", .85), mat("shoe", "#f4f4f2", .6), mat("trim", "#ffffff", .7), mat("eye", "#120d0a", .25)
-    fem = style == "b"; sh, wa, hi = (.185, .125, .165) if fem else (.215, .165, .165)
-    torso = [loft("t", [((0, 0, .86), hi, .108), ((0, 0, .93), hi, .115), ((0, 0, 1.06), wa, .102), ((0, 0, 1.22), sh * .93, .122), ((0, 0, 1.36), sh, .112), ((0, .004, 1.43), sh * .72, .085), ((0, .006, 1.47), .07, .064)], top, 14, 1, 2.5)]
-    if style == "a":
-        torso += [loft("w", [((0, 0, .845), hi + .004, .113), ((0, 0, .895), hi + .008, .12)], trim, 14, 1, 2.5), box("zip", (.012, .01, .46), (0, -.118, 1.13), trim, .003, (.03, 0, 0)), loft("col", [((0, .006, 1.44), .083, .076), ((0, .008, 1.485), .072, .068)], trim, 12, 1)]
-    else:
-        torso += [box("lapL", (.05, .012, .24), (-.035, -.117, 1.28), top, .004, (.06, .24, 0)), box("lapR", (.05, .012, .24), (.035, -.117, 1.28), top, .004, (.06, -.24, 0)), box("shirt", (.065, .01, .2), (0, -.112, 1.33), trim, .003, (.12, 0, 0))]
-    torso.append(loft("neck", [((0, .008, 1.43), .054, .054), ((0, .004, 1.56), .05, .052)], skin, 10, 1)); join("Torso", torso)
-    head = [loft("h", [((0, -.012, 1.52), .045, .05), ((0, -.012, 1.55), .078, .083), ((0, -.004, 1.61), .097, .107), ((0, .002, 1.69), .104, .117), ((0, .006, 1.76), .096, .108), ((0, .008, 1.805), .058, .066)], skin, 14, 2),
-            ball("nose", .017, (0, -.115, 1.635), skin, (.9, 1.1, 1.3)), ball("eL", .023, (-.1, .008, 1.64), skin, (.5, .8, 1.3)), ball("eR", .023, (.1, .008, 1.64), skin, (.5, .8, 1.3))]
-    for s in (-1, 1):
-        head += [ball("wh", .0165, (s * .04, -.1, 1.665), trim, (1.15, .55, .9)), ball("ir", .0095, (s * .04, -.109, 1.665), eye, (1, .5, 1.1)), box("br", (.042, .012, .009), (s * .041, -.108, 1.696), hair, .003, (0, s * -.1, s * .16))]
-    head.append(box("mouth", (.046, .008, .009), (0, -.104, 1.588), mat("lip", "#6e3329", .6), .003))
-    if style == "a":
-        import random; random.seed(4)
-        head.append(loft("cap", [((0, .03, 1.7), .104, .098), ((0, .014, 1.75), .111, .114), ((0, .01, 1.81), .098, .108), ((0, .01, 1.85), .05, .056)], hair, 12, 1))
-        for i in range(64):
-            a = i * 2.39996; z = i / 64; r = math.sqrt(max(0, 1 - (z * .98) ** 2)); y = .012 + .112 * r * math.sin(a)
-            zz = 1.735 + .12 * z
-            if y < -.07 and zz < 1.765: continue
-            head.append(ball("c", .023 + random.random() * .007, (.108 * r * math.cos(a), y, zz), hair, sub=1))
-    elif style == "b":
-        head.append(loft("bob", [((0, .045, 1.52), .108, .085), ((0, .04, 1.6), .122, .1), ((0, .03, 1.7), .12, .112), ((0, .016, 1.78), .112, .118), ((0, .01, 1.835), .07, .078)], hair, 14, 1))
-        head.append(loft("fr", [((0, -.052, 1.732), .098, .062), ((0, -.042, 1.79), .096, .075), ((0, -.02, 1.825), .05, .05)], hair, 12, 1))
-    else:
-        head.append(loft("sh", [((0, .036, 1.65), .104, .089), ((0, .02, 1.74), .11, .112), ((0, .006, 1.8), .102, .118), ((-.012, -.002, 1.843), .06, .076)], hair, 14, 1))
-    join("Head", head, (0, 0, 1.5))
-    for s, n in ((-1, "R"), (1, "L")):
-        x = s * (sh + .028)
-        arm = [loft("a", [((x + s * .052, -.03, .9), .034, .035), ((x + s * .05, -.024, .96), .04, .042), ((x + s * .034, 0, 1.14), .046, .049), ((x + s * .006, .002, 1.32), .058, .062), ((x - s * .022, .002, 1.4), .05, .058)], sleeve, 10, 1)]
-        if style == "a": arm.append(loft("cuff", [((x + s * .053, -.032, .885), .038, .039), ((x + s * .052, -.03, .92), .041, .042)], trim, 10, 1))
-        arm += [loft("hand", [((x + s * .056, -.05, .765), .017, .024), ((x + s * .058, -.045, .8), .025, .04), ((x + s * .055, -.036, .86), .026, .038), ((x + s * .052, -.03, .9), .024, .028)], skin, 8, 1), ball("th", .014, (x + s * .035, -.075, .835), skin, (1, 1, 2), 1)]
-        join("Arm" + n, arm, (x - s * .01, 0, 1.37))
-        x = s * .083
-        leg = [loft("l", [((x + s * .01, .004, .075), .05, .055), ((x + s * .01, .006, .2), .055, .062), ((x + s * .006, 0, .47), .064, .069), ((x, 0, .7), .08, .088), ((x - s * .002, 0, .9), .083, .1)], legs, 10, 1),
-               loft("sh", [((x + s * .012, -.05, 0), .05, .125), ((x + s * .012, -.05, .03), .052, .128), ((x + s * .012, -.04, .065), .046, .11), ((x + s * .01, .0, .11), .042, .058)], shoe, 12, 1, 2.6)]
-        join("Leg" + n, leg, (x, 0, .88))
-    if crowd:   # seen from a distance and drawn a hundred times
-        for o in [x for x in bpy.data.objects if x.type == "MESH"]:
-            m = o.modifiers.new("d", "DECIMATE"); m.ratio = .28
-    export(("crowd-" if crowd else "person-") + style)
-
 # ---------------------------------------------------------------- objects
 def model(name, build):
     reset(); objs = build(); join(name, objs); export(name)
@@ -160,65 +114,50 @@ def dumbbells():
             for q in (-.09, .09): o.append(cyl("d", r, .07, (x + q, .02 + t * .05, z + .1), mat("rubber", "#26272b", .8), (0, math.pi / 2, 0), 10, bevel=.01))
     return o
 
-def car():
-    p, g, k, s = mat("paint", "#c3202b", .22, .35), mat("glass", "#12161c", .08, .2), mat("tyre", "#17181a", .85), mat("rim", "#c4c9d0", .25, .9)
-    def hull(name, secs, m, sub=2):   # secs along Y: (y, half width, z bottom, z top, top inset)
-        v, f = [], []
-        for y, w, b, t, i in secs: v += [(-w, y, b), (-w, y, b + (t - b) * .55), (-w + i, y, t), (w - i, y, t), (w, y, b + (t - b) * .55), (w, y, b)]
-        n = 6
-        for a in range(len(secs) - 1):
-            for j in range(n): f.append((a * n + j, a * n + (j + 1) % n, (a + 1) * n + (j + 1) % n, (a + 1) * n + j))
-        f += [tuple(reversed(range(n))), tuple(range((len(secs) - 1) * n, len(secs) * n))]
-        o = finish(new(name, v, f), m, sub=sub); bpy.context.view_layer.objects.active = o; o.select_set(True)
-        bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(); bpy.ops.object.mode_set(mode="OBJECT"); return o
-    o = [hull("body", [(-2.28, .72, .34, .5, .1), (-2.2, .86, .22, .66, .12), (-1.5, .97, .18, .78, .16), (-.7, .96, .17, .86, .16), (.6, .97, .17, .9, .16), (1.5, 1.0, .19, .94, .2), (2.1, .92, .26, .92, .2), (2.2, .8, .4, .86, .14)], p),
-         hull("cab", [(-.95, .74, .78, .84, .06), (-.25, .76, .8, 1.2, .2), (.45, .76, .82, 1.27, .23), (1.25, .74, .84, 1.12, .22), (1.95, .66, .84, .92, .08)], g)]
-    for y in (-1.42, 1.42):
-        for x in (-.9, .9):
-            o += [cyl("ty", .345, .26, (x, y, .345), k, (0, math.pi / 2, 0), 28, bevel=.03), cyl("ri", .23, .275, (x, y, .345), s, (0, math.pi / 2, 0), 10, bevel=.02), cyl("hub", .07, .285, (x, y, .345), k, (0, math.pi / 2, 0), 10)]
-    for x in (-.62, .62): o += [box("hl", (.34, .1, .05), (x, -2.2, .58), mat("lamp", "#e9f3ff", .2, 0, 3), .015, (.5, 0, x * .5)), box("tl", (.5, .04, .04), (x * .75, 2.2, .76), mat("tail", "#ff3028", .3, 0, 2), .01)]
-    return o + [box("sp", (1.5, .22, .03), (0, 2.05, 1.03), p, .01, (-.1, 0, 0)), box("dif", (1.4, .1, .16), (0, 2.18, .3), k, .02), box("grl", (1.1, .06, .13), (0, -2.24, .36), k, .02)]
-
-def tree():
-    import random; random.seed(2); t = mat("trunk", "#5b4433", .95); g = mat("leaf", "#2f6b34", .95); g2 = mat("leaf2", "#3f8240", .95)
-    o = [cyl("t", .11, 1.3, (0, 0, .65), t, r2=.07, seg=8)]
-    for i in range(15):
-        a = i * 2.4; h = i / 14; r = .62 * (1 - h * .72)
-        o.append(ball("l", .52 - h * .22, (r * math.cos(a), r * math.sin(a), 1.35 + h * 1.75), g2 if i % 3 == 0 else g, (1, 1, .82), 1))
-    for x in o[1:]:
-        for v in x.data.vertices: v.co *= 1 + random.uniform(-.13, .13)
-        for p in x.data.polygons: p.use_smooth = False
-    return o
-
-def plant():
-    g = mat("leaf", "#3b7a3a", .7); o = [cyl("pot", .2, .4, (0, 0, .2), mat("pot", "#e4e1da", .5), r2=.26, seg=20, bevel=.015), cyl("soil", .235, .02, (0, 0, .395), mat("soil", "#33261d", 1), seg=20)]
-    for i in range(13):
-        a = i * 2.4; L = .75 + .3 * ((i * 7) % 5) / 5; tilt = .3 + .55 * ((i * 3) % 7) / 7; v, f = [], []
-        for s in range(6):
-            q = s / 5; w = .075 * math.sin(math.pi * min(.97, q * .9 + .1)); out = L * q * math.sin(tilt + q * .5); z = .4 + L * q * math.cos(tilt + q * .5)
-            for sd in (-1, 0, 1): v.append((out * math.cos(a) - sd * w * math.sin(a), out * math.sin(a) + sd * w * math.cos(a), z - (0 if sd else .018)))
-        for s in range(5):
-            for c in range(2): f.append((s * 3 + c, s * 3 + c + 1, s * 3 + c + 4, s * 3 + c + 3))
-        o.append(finish(new("lf", v + v, f + [tuple(x + 18 for x in reversed(q)) for q in f]), g))
-    return o
-
-def sofa():
-    c, l = mat("fabric", "#7d6a57", .95), mat("leg", "#2a221c", .6)
-    o = [box("b", (1.9, .82, .24), (0, 0, .28), c, .05), box("bk", (1.9, .22, .52), (0, .34, .6), c, .08)] + [box("ar", (.2, .82, .36), (x, 0, .45), c, .07) for x in (-.9, .9)] + [box("cu", (.76, .62, .16), (x, -.08, .46), c, .05) for x in (-.39, .39)]
-    return o + [cyl("l", .025, .16, (x, y, .08), l, seg=8) for x in (-.85, .85) for y in (-.33, .33)]
-
+def sheet(name, rows, m, thick=.012, sub=2):
+    """A thin moulded shell from rows of points."""
+    n = len(rows[0]); v = [p for r in rows for p in r]; f = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(len(rows) - 1) for j in range(n - 1)]
+    o = finish(new(name, v, f), m); t = o.modifiers.new("t", "SOLIDIFY"); t.thickness = thick; t.offset = 0; q = o.modifiers.new("q", "SUBSURF"); q.levels = q.render_levels = sub; return o
 def table():
-    w, s = mat("wood", "#a9794c", .6), mat("steel", "#33363c", .4, .5)
-    o = [cyl("top", .5, .045, (0, 0, .74), w, seg=28, bevel=.01), cyl("st", .035, .7, (0, 0, .37), s, seg=10), cyl("ft", .28, .025, (0, 0, .015), s, seg=24)]
-    for i in range(3):
-        a = i * 2.094 + .5; x, y = .85 * math.cos(a), .85 * math.sin(a)
-        o += [cyl("se", .2, .05, (x, y, .46), mat("seat", "#e9e6df", .7), seg=18, bevel=.015), cyl("sp", .022, .44, (x, y, .22), s, seg=8), cyl("sf", .16, .02, (x, y, .01), s, seg=16)]
-        b = box("bk", (.34, .03, .24), (x + .19 * math.cos(a), y + .19 * math.sin(a), .72), mat("seat"), .012); b.rotation_euler = (0, 0, a + math.pi / 2); o.append(b)
-    return o
-
+    w, s = mat("oakwood", "#c79a66", .5), mat("steel", "#2f3238", .38, .6)
+    return [cyl("top", .43, .028, (0, 0, .735), w, seg=48, bevel=.008), cyl("co", .05, .02, (0, 0, .712), s, seg=20), cyl("st", .032, .7, (0, 0, .36), s, seg=16), cyl("ft", .27, .014, (0, 0, .008), s, seg=40, bevel=.005)]
+def cafechair():
+    """Moulded shell on beech legs. The sitter faces -y (forward)."""
+    c, w, s = mat("shell", "#f0eee8", .42), mat("beech", "#c9a274", .5), mat("steel", "#2f3238", .4, .6)
+    prof = [(-.225, .425, .20, .0), (-.215, .452, .215, .004), (-.1, .447, .23, .014), (.05, .437, .23, .02), (.15, .445, .222, .026), (.2, .50, .215, .034), (.222, .60, .215, .05), (.245, .72, .205, .05), (.262, .80, .175, .036), (.267, .825, .14, .03)]
+    rows = [[(x * hw, y - (abs(x) ** 2.2) * (lift * .9 if z > .48 else 0), z + (abs(x) ** 2.4) * (lift * 1.5 if z < .48 else 0)) for x in (-1, -.72, -.36, 0, .36, .72, 1)] for y, z, hw, lift in prof]
+    o = [sheet("sh", rows, c, sub=1)]
+    for x in (-1, 1):
+        for y in (-1, 1): o.append(cyl("l", .0125, .455, (x * .175, y * .165 + .01, .215), w, (-y * .2, x * .17, 0), 12, r2=.016))
+        o.append(bar("r", (x * .15, -.14, .41), (x * .15, .15, .41), .008, s, 8))
+    o += [bar("r", (-.15, y, .41), (.15, y, .41), .008, s, 8) for y in (-.13, .14)]; return o
+def cushion(name, size, at, m, rot=(0, 0, 0), puff=.05, sub=1, n=7):
+    x, y, z = (q / 2 for q in size); v, f = [], []
+    for t in (-1, 1):
+        for i in range(n):
+            for j in range(n): a, b = 2 * i / (n - 1) - 1, 2 * j / (n - 1) - 1; k = (1 - a ** 4) * (1 - b ** 4); v.append((a * x * (1 - .015 * b * b), b * y * (1 - .015 * a * a), t * (z * (.72 if max(abs(a), abs(b)) == 1 else .96) + puff * k * .5)))
+    g = lambda t, i, j: t * n * n + i * n + j
+    for i in range(n - 1):
+        for j in range(n - 1): f += [(g(1, i, j), g(1, i + 1, j), g(1, i + 1, j + 1), g(1, i, j + 1)), (g(0, i, j), g(0, i, j + 1), g(0, i + 1, j + 1), g(0, i + 1, j))]
+    for i in range(n - 1): f += [(g(0, i, 0), g(0, i + 1, 0), g(1, i + 1, 0), g(1, i, 0)), (g(0, i + 1, n - 1), g(0, i, n - 1), g(1, i, n - 1), g(1, i + 1, n - 1)), (g(0, 0, i + 1), g(0, 0, i), g(1, 0, i), g(1, 0, i + 1)), (g(0, n - 1, i), g(0, n - 1, i + 1), g(1, n - 1, i + 1), g(1, n - 1, i))]
+    o = finish(new(name, v, f), m, sub=sub); o.location = at; o.rotation_euler = rot; return o
+def sofa():
+    """Low modern two-seater. Sitters face -y."""
+    c, d, w = mat("wool", "#5d6d6b", .95), mat("woold", "#53625f", .95), mat("beech", "#8b6240", .5)
+    o = [box("base", (1.98, .84, .16), (0, .02, .24), d, .03)] + [cushion("seat", (.87, .72, .17), (x, -.05, .4), c, puff=.045) for x in (-.44, .44)] + [cushion("back", (.87, .46, .19), (x, .29, .665), c, (math.radians(74), 0, 0), .06) for x in (-.44, .44)]
+    o += [box("bk", (1.98, .13, .5), (0, .42, .5), d, .05)] + [box("arm", (.13, .86, .42), (x, .02, .4), d, .05) for x in (-.96, .96)]
+    o += [cushion("pil", (.42, .4, .1), (x, .13, .66), mat("acc", "#c9763d", .9), (math.radians(66), 0, r), .05) for x, r in ((-.68, .12),)]
+    return o + [cyl("l", .013, .17, (x, y, .085), w, seg=12, r2=.02) for x in (-.85, .85) for y in (-.3, .34)]
+def coffeetable():
+    w, s = mat("walnutw", "#6f4a30", .45), mat("steel", "#2f3238", .38, .6)
+    return [cyl("t", .5, .03, (0, 0, .36), w, seg=56, bevel=.01)] + [bar("l", (.3 * math.cos(a), .3 * math.sin(a), .345), (.4 * math.cos(a), .4 * math.sin(a), 0), .012, s, 10) for a in (.5, 2.6, 4.7)] + [box("m", (.21, .28, .012), (.12, .1, .384), mat("mag", "#d6d1c5", .4), .002, (0, 0, .4)), box("m2", (.2, .27, .008), (.13, .09, .394), mat("mag2", "#b4532a", .4), .002, (0, 0, .7)), cyl("c", .036, .07, (-.2, -.12, .41), mat("cup", "#f4f2ec", .3), seg=22, r2=.042), cyl("sa", .07, .008, (-.2, -.12, .379), mat("cup"), seg=26)]
 def chair():
-    c, s = mat("seat", "#2b2f3a", .8), mat("steel", "#8d939c", .35, .7)
-    return [box("s", (.46, .44, .06), (0, 0, .45), c, .02), box("b", (.46, .05, .42), (0, .22, .72), c, .02, (-.12, 0, 0))] + [cyl("l", .014, .44, (x, y, .22), s, seg=6) for x in (-.2, .2) for y in (-.18, .18)]
+    """Upholstered conference chair. The sitter faces -y."""
+    c, s = mat("seat", "#2f3a56", .92), mat("steel", "#aab0b8", .28, .9)
+    o = [cushion("s", (.47, .46, .07), (0, -.01, .455), c, puff=.03, sub=0, n=9), cushion("b", (.45, .4, .05), (0, .245, .73), c, (math.radians(80), 0, 0), .03, 0, 9)]
+    for x in (-.235, .235):
+        o += [bar("f", (x, -.2, .43), (x * 1.04, -.23, 0), .011, s, 10), bar("bk", (x, .17, .43), (x * 1.04, .25, 0), .011, s, 10), bar("r", (x, -.2, .425), (x, .2, .425), .011, s, 10), bar("u", (x, .19, .42), (x * .92, .275, .9), .011, s, 10)]
+    return o + [bar("c", (-.235, y, .42), (.235, y, .42), .009, s, 8) for y in (-.18, .17)]
 
 def kiosk():
     k = mat("body", "#1b1e25", .35, .2)
@@ -235,19 +174,130 @@ def shelf():
         for i in range(5): h = .17 + .1 * ((i * 3 + r) % 3) / 3; o.append(box("i", (.15, .16, h), (-.45 + i * .225, -.02, z + .02 + h / 2), mat("i%d" % ((i + r) % 5), cols[(i + r) % 5], .6), .01))
     return o
 
-os.makedirs(OUT, exist_ok=True)
-for s in "abc": person(s); person(s, True)
-for n in ("treadmill", "rack", "dumbbells", "car", "tree", "plant", "sofa", "table", "chair", "kiosk", "lamp", "shelf"): model(n, globals()[n])
-print({f: os.path.getsize(os.path.join(OUT, f)) // 1024 for f in sorted(os.listdir(OUT))}, "KB")
 
-if "--preview" in sys.argv:
-    reset(); files = sorted(os.listdir(OUT)); x = 0
-    for i, f in enumerate(files):
-        before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, f))
-        for o in set(bpy.data.objects) - before:
-            if o.parent is None: o.location.x += (i % 8) * 2.4; o.location.y += (i // 8) * 4.2
-    fl = box("fl", (40, 40, .1), (8, 0, -.05), mat("floor", "#b9aa98"), 0)
-    sc = bpy.context.scene; cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); cam.location = (3, -15, 9); cam.rotation_euler = (Vector((8.2, 1.5, .4)) - cam.location).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 34; sc.camera = cam
-    sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); sun.data.energy = 3; sun.data.angle = .2; sun.rotation_euler = (.7, -.4, 0); sc.collection.objects.link(sun)
-    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.7, .8, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .6
-    sc.render.engine = "CYCLES"; sc.cycles.samples = 24; sc.render.resolution_x = 1600; sc.render.resolution_y = 850; sc.render.filepath = "/tmp/preview.png"; bpy.ops.render.render(write_still=True)
+def screen(o, w, h, at, col="#3f7fd0", rot=(0, 0, 0)): o.append(box("scr", (w, .012, h), at, mat("screen" + col, col, .25, 0, 1.1), .003, rot))
+def rower():
+    k, s = mat("black", "#17181b", .5), mat("steel", "#b4bac3", .3, .85)
+    o = [box("rail", (.09, 2.0, .07), (0, .25, .36), s, .015), cyl("fly", .27, .17, (0, -.86, .42), k, (0, math.pi / 2, 0), 32, bevel=.02), cyl("cage", .2, .19, (0, -.86, .42), mat("mesh", "#3a3d43", .5, .5), (0, math.pi / 2, 0), 32), box("seat", (.3, .24, .06), (0, .35, .45), k, .025), box("f1", (.62, .07, .05), (0, 1.2, .03), k, .012), bar("l", (0, 1.2, .04), (0, 1.15, .36), .03, k), box("f2", (.6, .08, .05), (0, -.95, .03), k, .012), bar("arm", (0, -.78, .6), (0, -.5, 1.12), .025, k), box("mon", (.24, .04, .2), (0, -.5, 1.17), k, .015, (-.3, 0, 0)), bar("h", (-.24, -.42, .72), (.24, -.42, .72), .016, s), bar("cb", (0, -.6, .62), (0, -.42, .72), .006, k)]
+    screen(o, .18, .13, (0, -.476, 1.175), rot=(-.3, 0, 0))
+    for x in (-.17, .17): o.append(box("ft", (.12, .05, .32), (x, -.45, .4), k, .012, (.75, 0, 0)))
+    return o
+def cable():
+    k, s, r = mat("frame", "#202226", .42, .3), mat("steel", "#b4bac3", .3, .85), mat("accent", "#c92a2a", .5); o = []
+    for x in (-.85, .85):
+        o += [box("p", (.1, .12, 2.25), (x, .1, 1.12), k, .012), box("g", (.24, .32, 1.55), (x, .22, .86), mat("shroud", "#2b2d32", .35, .2), .02), box("ft", (.12, 1.0, .07), (x, -.05, .035), k, .012), cyl("pu", .07, .05, (x, -.02, 2.02), s, (0, math.pi / 2, 0), 20), box("sl", (.13, .16, .18), (x, .02, 1.25), r, .015), bar("cab", (x, -.05, 2.0), (x * .9, -.1, 1.32), .005, k, 6), bar("hd", (x * .9 - .07, -.12, 1.27), (x * .9 + .07, -.12, 1.27), .016, k)]
+        for i in range(14): o.append(box("w", (.17, .13, .05), (x, .05, .22 + i * .058), s if i % 7 == 6 else k, .006))
+    return o + [box("t", (1.8, .12, .12), (0, .1, 2.26), k, .012), bar("b1", (-.4, .0, 2.17), (.4, .0, 2.17), .018, s), box("br", (.5, .03, .2), (0, .03, 2.05), r, .01)]
+def kettlebells():
+    k = mat("rubber", "#232428", .6); o = [box("s", (1.5, .45, .06), (0, 0, .5), mat("frame", "#202226", .45, .3), .012)] + [box("l", (.06, .42, .5), (x, 0, .25), mat("frame"), .01) for x in (-.68, .68)]; cs = ["#c92a2a", "#e0a020", "#2465b5", "#2f8a4a", "#6b3fa0"]
+    for i in range(5):
+        x = -.56 + i * .28; r = .075 + i * .009; o += [ball("b", r, (x, 0, .53 + r * .92), k, (1, 1, .95), 3), cyl("rg", r * .55, .012, (x, 0, .53 + r * 1.78), mat("c%d" % i, cs[i], .5), seg=20)]
+        o += [bar("h", (x + math.cos(a) * r * .72, 0, .53 + r * 1.55 + math.sin(a) * r * 1.05), (x + math.cos(a + .45) * r * .72, 0, .53 + r * 1.55 + math.sin(a + .45) * r * 1.05), .014, k, 8) for a in (0, .45, .9, 1.35, 1.8, 2.25, 2.7)]
+    return o
+def robot():
+    w, d, y = mat("shell", "#eceef0", .32), mat("joint", "#2a2d33", .45, .3), mat("accent", "#2f57c9", .4)
+    p = [(0, 0, .28), (0, 0, .62), (0, -.42, 1.38), (.0, -1.02, 1.12), (0, -1.2, .82)]
+    o = [cyl("base", .34, .12, (0, 0, .06), d, seg=32, bevel=.015), cyl("b2", .24, .3, (0, 0, .24), w, r2=.2, seg=32, bevel=.02), cyl("wa", .245, .03, (0, 0, .2), y, seg=32)]
+    for i, r in ((1, .19), (2, .15), (3, .115)): o += [cyl("j", r, r * 2.3, p[i], d, (0, math.pi / 2, 0), 32, bevel=.015), cyl("jc", r * .8, r * 2.44, p[i], w, (0, math.pi / 2, 0), 32, bevel=.015)]
+    def limb(a, b, r0, r1): x = bar("li", a, b, 1, w, 20); x.scale = (1, 1, 1); bpy.data.objects.remove(x); v = Vector(b) - Vector(a); q = cyl("li", r0, v.length, (Vector(a) + Vector(b)) / 2, w, seg=24, r2=r1, bevel=.02); q.rotation_euler = v.to_track_quat("Z", "Y").to_euler(); return q
+    o += [limb(p[1], p[2], .13, .1), limb(p[2], p[3], .1, .075), limb(p[3], p[4], .06, .05), cyl("wr", .07, .08, p[4], y, seg=24, bevel=.01), box("gr", (.16, .07, .06), (0, -1.21, .755), d, .01)] + [box("fi", (.025, .05, .16), (x, -1.21, .66), d, .008) for x in (-.06, .06)] + [bar("ho", (.17, .02, .5), (.15, -.4, 1.2), .017, d, 8), bar("h2", (.13, -.45, 1.42), (.1, -.95, 1.2), .014, d, 8)]
+    return o
+def espresso():
+    s, k, c = mat("steel", "#cdd1d6", .2, .95), mat("black", "#18191c", .4), mat("copper", "#b86b3c", .25, .9)
+    o = [box("b", (1.0, .56, .2), (0, 0, .15), s, .03), box("body", (1.0, .34, .42), (0, .11, .44), s, .05), box("top", (1.02, .58, .05), (0, 0, .67), k, .015), box("tr", (.86, .3, .02), (0, -.13, .26), k, .005), box("p", (.98, .012, .12), (0, -.065, .58), c, .004)] + [cyl("ft", .03, .06, (x, y, .03), k, seg=12) for x in (-.42, .42) for y in (-.2, .2)]
+    for x in (-.24, .24): o += [cyl("g", .06, .08, (x, -.13, .48), s, seg=24, bevel=.008), cyl("pf", .045, .035, (x, -.13, .43), k, seg=20), bar("ha", (x, -.17, .43), (x, -.36, .41), .014, k, 10), cyl("cu", .035, .055, (x, -.13, .3), mat("cup", "#f4f1ea", .3), seg=20, r2=.045)]
+    for x in (-.43, .43): o += [bar("st", (x, -.08, .55), (x * 1.02, -.2, .3), .008, s, 8), cyl("kn", .03, .04, (x, -.09, .6), k, (math.pi / 2, 0, 0), 16)]
+    for i in range(4):
+        for j in range(5): o.append(cyl("c", .033, .05, (-.36 + i * .1 + .18 * (j % 2 == 9), -.18 + j * .09, .72), mat("cup"), seg=16, r2=.04))
+    return o
+def server():
+    k, d = mat("frame", "#1b1d22", .4, .4), mat("unit", "#2b2e35", .45, .5); o = [box("c", (.62, .9, 2.0), (0, .05, 1.0), k, .015)]
+    import random; random.seed(3)
+    for i in range(17):
+        z = .16 + i * .108; o.append(box("u", (.5, .03, .092), (0, -.41, z), d, .004))
+        for j in range(6): o.append(box("l", (.012, .006, .012), (-.21 + j * .022, -.428, z + .02), mat("led%d" % (random.random() > .25), "#46e08a" if random.random() > .25 else "#58a6ff", .3, 0, 5), .001))
+        o.append(box("v", (.24, .005, .05), (.09, -.427, z), mat("vent", "#121317", .8), .001))
+    return o
+def charger():
+    w, k = mat("shell", "#eef0f2", .3), mat("black", "#17191d", .35); o = [box("p", (.62, .4, 1.95), (0, 0, .98), w, .06), box("f", (.5, .03, 1.2), (0, -.2, 1.25), k, .02), box("b", (.72, .5, .06), (0, 0, .03), k, .015), box("st", (.62, .02, .035), (0, -.205, .56), mat("light", "#37e08c", .3, 0, 5), .004)]
+    screen(o, .36, .5, (0, -.222, 1.52)); 
+    for s in (-1, 1):
+        o += [box("ho", (.09, .1, .22), (s * .34, -.1, 1.1), k, .02), cyl("pl", .04, .16, (s * .35, -.17, 1.12), k, (.9, 0, 0), 16)]; pts = [(s * .36, -.2, 1.05), (s * .47, -.24, .75), (s * .48, -.2, .42), (s * .41, -.12, .28), (s * .34, -.06, .42)]
+        o += [bar("ca", pts[i], pts[i + 1], .018, k, 10) for i in range(4)] + [ball("cj", .018, q, k) for q in pts[1:4]]
+    return o
+def battery():
+    w, k = mat("shell", "#f0f1f2", .35), mat("black", "#1c1e23", .4); o = [box("b", (.95, .4, .1), (0, 0, .05), k, .012)]
+    for i in range(4): o += [box("m", (.9, .36, .34), (0, 0, .29 + i * .37), w, .025), box("s", (.9, .365, .012), (0, 0, .475 + i * .37), mat("gap", "#2f9e7a", .4), .002), box("l", (.16, .006, .018), (.3, -.181, .36 + i * .37), mat("led", "#46e08a", .3, 0, 4), .002)]
+    return o + [box("t", (.92, .38, .05), (0, 0, 1.6), k, .015)]
+def heatpump():
+    w, k = mat("shell", "#e9ebec", .4), mat("grille", "#24272c", .5); o = [box("b", (1.15, .45, 1.25), (0, 0, .72), w, .04)] + [box("f", (.1, .45, .09), (x, 0, .045), k, .01) for x in (-.4, .4)]
+    o += [cyl("r", .46, .04, (-.06, -.23, .74), k, (math.pi / 2, 0, 0), 48, bevel=.008), cyl("h", .09, .06, (-.06, -.245, .74), w, (math.pi / 2, 0, 0), 24)]
+    for r in (.14, .2, .26, .32, .38, .44):
+        n = 36; o += [bar("g", (-.06 + r * math.cos(a * 2 * math.pi / n), -.262, .74 + r * math.sin(a * 2 * math.pi / n)), (-.06 + r * math.cos((a + 1) * 2 * math.pi / n), -.262, .74 + r * math.sin((a + 1) * 2 * math.pi / n)), .005, w, 5) for a in range(n)]
+    for i in range(5): a = i * 1.257 + .2; o.append(box("bl", (.36, .012, .15), (-.06 + .24 * math.cos(a), -.253, .74 + .24 * math.sin(a)), mat("blade", "#3a3e45", .5), .003, (.5, -a, 0)))
+    return o
+def monitor():
+    w, k = mat("shell", "#eef1f3", .35), mat("dark", "#20252d", .4); o = [cyl("b", .3, .05, (0, 0, .07), w, seg=5, bevel=.01), bar("p", (0, 0, .08), (0, 0, 1.1), .025, mat("steel", "#b4bac3", .3, .8)), box("m", (.62, .16, .46), (0, 0, 1.33), w, .04), box("bs", (.3, .24, .06), (0, 0, .95), w, .015)] + [cyl("wh", .04, .03, (.27 * math.cos(i * 1.257), .27 * math.sin(i * 1.257), .04), k, (0, math.pi / 2, i * 1.257), 14) for i in range(5)]
+    screen(o, .54, .36, (0, -.082, 1.345), "#0c1a22")
+    import random
+    for r, c in ((.12, "#4be08a"), (.02, "#5fc3ff"), (-.08, "#ffd24d")):
+        pts = [(-.24 + i * .02, -.092, 1.345 + r + (.05 if i % 9 == 4 else -.02 if i % 9 == 5 else .004 * math.sin(i))) for i in range(18)]; o += [bar("tr", pts[i], pts[i + 1], .0025, mat("t" + c, c, .3, 0, 4), 5) for i in range(17)]; o.append(box("nu", (.07, .004, .045), (.2, -.09, 1.345 + r), mat("t" + c), .002))
+    return o
+def speakers():
+    k, c = mat("cab", "#1d1e22", .45), mat("cone", "#33363c", .7); o = []
+    for x in (-.75, .75):
+        o += [box("s", (.42, .42, 1.15), (x, 0, .58), k, .02), cyl("c1", .16, .03, (x, -.21, .4), c, (math.pi / 2, 0, 0), 36, bevel=.006), cyl("d1", .06, .05, (x, -.215, .4), k, (math.pi / 2, 0, 0), 24, r2=.03), cyl("c2", .12, .03, (x, -.21, .78), c, (math.pi / 2, 0, 0), 36, bevel=.006), cyl("d2", .045, .05, (x, -.215, .78), k, (math.pi / 2, 0, 0), 24, r2=.02), cyl("t", .045, .03, (x, -.212, 1.03), mat("tw", "#8d939c", .3, .8), (math.pi / 2, 0, 0), 24)]
+    return o + [box("mx", (.7, .5, .1), (0, 0, .82), k, .015, (.12, 0, 0)), box("tb", (.8, .55, .04), (0, 0, .74), mat("wood", "#a9794c", .6), .01)] + [box("l", (.05, .05, .73), (x, y, .365), k, .006) for x in (-.36, .36) for y in (-.22, .22)] + [box("fa", (.02, .035, .015), (-.28 + i * .062, -.12 + (i * 7 % 5) * .03, .885), mat("cap", "#e5e7ea", .4), .003, (.12, 0, 0)) for i in range(10)] + [cyl("kn", .012, .02, (-.28 + i * .062, .08 + j * .05, .9), mat("cap"), (.12, 0, 0), 12) for i in range(10) for j in range(3)]
+def filters():
+    s, b = mat("steel", "#c6ccd3", .25, .9), mat("blue", "#1f8fb8", .35); o = [box("b", (1.5, .5, .1), (0, 0, .05), mat("frame", "#2a2d33", .5), .01)]
+    for i, x in enumerate((-.5, 0, .5)): o += [cyl("t", .19, 1.1, (x, 0, .72), b if i == 1 else s, seg=32, bevel=.03), ball("d", .19, (x, 0, 1.27), b if i == 1 else s, (1, 1, .45), 3), cyl("v", .05, .1, (x, 0, 1.38), s, seg=20), cyl("g", .055, .03, (x, -.2, 1.0), mat("dial", "#f3f3f1", .4), (math.pi / 2, 0, 0), 24)] + [bar("l", (x + .14 * math.cos(a), .14 * math.sin(a), .1), (x + .12 * math.cos(a), .12 * math.sin(a), .2), .015, s, 8) for a in (.6, 2.6, 4.7)]
+    return o + [bar("p1", (-.5, 0, 1.43), (.5, 0, 1.43), .028, s, 14), bar("p2", (-.7, .12, .3), (.7, .12, .3), .028, s, 14)]
+def washer():
+    w, k = mat("shell", "#f0f1f2", .3), mat("dark", "#1b1d22", .25); o = [box("b", (.62, .6, .86), (0, 0, .45), w, .025), box("p", (.6, .012, .12), (0, -.3, .82), k, .004), cyl("r", .22, .04, (0, -.31, .42), mat("chrome", "#c9ced5", .18, .95), (math.pi / 2, 0, 0), 48, bevel=.012), cyl("g", .17, .05, (0, -.32, .42), k, (math.pi / 2, 0, 0), 48, r2=.12), cyl("kn", .03, .03, (.0, -.315, .82), mat("chrome"), (math.pi / 2, 0, 0), 24)]; screen(o, .13, .05, (.19, -.307, .82)); return o
+def printer():
+    w, k = mat("shell", "#dfe2e6", .4), mat("dark", "#23262c", .4); o = [box("b", (1.9, .55, .42), (0, 0, 1.0), w, .05), box("l", (1.7, .02, .16), (0, -.275, 1.02), k, .01), box("e", (.3, .5, .3), (.95, -.02, 1.0), k, .04)] + [box("lg", (.09, .6, .8), (x, 0, .42), k, .012) for x in (-.8, .8)] + [box("ft", (.12, .85, .06), (x, 0, .03), k, .01) for x in (-.8, .8)]; screen(o, .2, .13, (.95, -.28, 1.05))
+    for i, c in enumerate(("#d6336c", "#f59f00", "#2f9e44", "#1c7ed6", "#7048e8")): o.append(box("pr", (.3, .006, .82), (-.62 + i * .305, -.3, .62), mat("ink" + c, c, .5), .001))
+    return o
+def turbine():
+    w = mat("shell", "#f2f3f3", .3); o = [cyl("b", .3, .05, (0, 0, .025), mat("dark", "#2a2d33", .5), seg=32, bevel=.01), cyl("t", .05, 1.9, (0, 0, 1.0), w, seg=20, r2=.028), loft("n", [((0, .16, 1.96), .03, .03), ((0, .1, 1.97), .045, .045)], w)]; o.append(box("na", (.09, .32, .1), (0, 0, 1.97), w, .03)); o.append(ball("hu", .055, (0, -.18, 1.97), w, (1, 1.3, 1)))
+    for i in range(3):
+        a = i * 2.094 + .3; pts = [(r, .055 * (1 - r / .95) ** .8 + .012) for r in (.05, .2, .4, .6, .8, .9)]; v = []
+        for r, c in pts:
+            for s, y in ((-1, .008), (1, -.012)): v.append((r * math.sin(a) + s * c * math.cos(a), -.19 + y, 1.97 + r * math.cos(a) - s * c * math.sin(a)))
+        f = [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(5)]; x = new("bl", v, f); finish(x, w); m = x.modifiers.new("so", "SOLIDIFY"); m.thickness = .014; o.append(x)
+    return o
+def glass():
+    s = mat("frame", "#c8ccd1", .3, .85); o = [box("b", (1.5, .5, .06), (0, 0, .03), mat("dark", "#2a2d33", .5), .01)]
+    for i, c in enumerate(("#8fd0ee", "#3f86c9", "#1b2f4d")):
+        x = -.48 + i * .48; o += [box("g", (.4, .02, 1.5), (x, 0, .86), mat("glass" + c, c, .06, .3), .002)] + [box("f", (.022, .05, 1.56), (x + d, 0, .86), s, .003) for d in (-.21, .21)] + [box("f", (.44, .05, .022), (x, 0, z), s, .003) for z in (.09, 1.63)]
+    return o
+def laptop():
+    s, k = mat("alu", "#b9bdc4", .35, .8), mat("dark", "#17181c", .4); o = [box("b", (.33, .23, .014), (0, 0, .01), s, .005), box("k", (.28, .1, .003), (0, .03, .018), k, .001), box("l", (.33, .01, .215), (0, .135, .12), s, .004, (-.28, 0, 0))]; screen(o, .305, .19, (0, .129, .121), "#e8eef7", (-.28, 0, 0)); return o
+def stool():
+    s = mat("steel", "#c2c7ce", .22, .95); return [cyl("s", .19, .07, (0, 0, .72), mat("seat", "#22252b", .55), seg=28, bevel=.025), cyl("p", .026, .66, (0, 0, .36), s, seg=14), cyl("b", .21, .025, (0, 0, .014), s, seg=36, bevel=.008)] + [bar("r", (.15 * math.cos(a * .524), .15 * math.sin(a * .524), .27), (.15 * math.cos((a + 1) * .524), .15 * math.sin((a + 1) * .524), .27), .009, s, 6) for a in range(12)] + [bar("q", (0, 0, .27), (.15 * math.cos(a), .15 * math.sin(a), .27), .008, s, 6) for a in (.3, 2.4, 4.5)]
+def armlight():
+    s = mat("alu", "#c4c8ce", .35, .8); return [bar("a", (0, 0, 0), (0, -.42, .06), .011, s, 8), cyl("h", .055, .11, (0, -.46, .02), mat("dark", "#24272d", .45), (-.75, 0, 0), 18, r2=.04), cyl("l", .048, .006, (0, -.424, -.022), mat("lamp", "#fff3dc", .3, 0, 9), (-.75, 0, 0), 18)]
+def bin_(): return [cyl("b", .17, .62, (0, 0, .31), mat("steel", "#aeb4bb", .32, .85), seg=28, r2=.19, bevel=.01), cyl("t", .185, .05, (0, 0, .64), mat("dark", "#22252b", .5), seg=28, bevel=.01)]
+def bench():
+    w, s = mat("wood", "#a9794c", .55), mat("dark", "#2b2e34", .4, .4); return [box("s", (2.0, .1, .05), (0, -.18 + i * .12, .45), w, .012) for i in range(4)] + [box("l", (.06, .5, .42), (x, 0, .21), s, .01) for x in (-.8, .8)]
+EXHIBITS = ["treadmill", "rower", "rack", "cable", "dumbbells", "kettlebells", "robot", "espresso", "server", "charger", "battery", "heatpump", "monitor", "speakers", "filters", "washer", "printer", "turbine", "glass"]
+PROPS = ["laptop", "stool", "armlight", "bench", "table", "chair", "cafechair", "sofa", "coffeetable", "kiosk", "lamp", "shelf"]
+def photo(name):
+    """A studio product photo, used on booth walls and brochures."""
+    sc = bpy.context.scene; o = [x for x in bpy.data.objects if x.type == "MESH"][0]; bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; lo = Vector([min(b[i] for b in bb) for i in range(3)]); hi = Vector([max(b[i] for b in bb) for i in range(3)]); ce = (lo + hi) / 2; r = (hi - lo).length / 2
+    v = [(-30, -30, lo.z), (30, -30, lo.z)]; f = []; 
+    for i in range(13): a = i / 12 * math.pi / 2; y = 2.4 * r + 2.5 * r * math.sin(a); z = lo.z + 2.5 * r * (1 - math.cos(a)); v += [(-30, y, z), (30, y, z)]
+    v += [(-30, 4.9 * r, lo.z + 30), (30, 4.9 * r, lo.z + 30)]; f = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(v) // 2 - 1)]; finish(new("cyc", v, f), mat("cyc", "#dfe3e8", .6))
+    def area(at, size, e, col=(1, 1, 1)):
+        l = bpy.data.objects.new("a", bpy.data.lights.new("a", "AREA")); l.data.size = size; l.data.energy = e; l.data.color = col; l.location = at; l.rotation_euler = (ce - Vector(at)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(l)
+    k = r * r; area(ce + Vector((-2.4 * r, -2.6 * r, 2.8 * r)), 1.8 * r, 330 * k, (1, .97, .93)); area(ce + Vector((3 * r, -1.2 * r, 1.4 * r)), 1.4 * r, 120 * k, (.86, .93, 1)); area(ce + Vector((.6 * r, 2.2 * r, 3 * r)), 1.2 * r, 220 * k)
+    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); cam.data.lens = 70; d = Vector((.62, -1, .34)).normalized(); cam.location = ce + d * r * 4.6; cam.rotation_euler = (ce - cam.location).to_track_quat("-Z", "Y").to_euler(); sc.camera = cam
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.75, .82, .92, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .35
+    sc.render.engine = "CYCLES"; sc.cycles.samples = 40; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = 640; sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = .3; sc.render.image_settings.file_format = "WEBP"; sc.render.image_settings.quality = 86; sc.render.filepath = os.path.join(OUT, "..", "photos", name + ".webp"); bpy.ops.render.render(write_still=True)
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True); os.makedirs(os.path.join(OUT, "..", "photos"), exist_ok=True); only = [a for a in sys.argv[1:] if not a.startswith("-")]
+    for n in EXHIBITS + PROPS + ["bin"]:
+        if only and n not in only: continue
+        reset(); join(n, globals()[n if n != "bin" else "bin_"]()); export(n)
+        if n in EXHIBITS and "--no-photos" not in sys.argv: photo(n)
+    print({f: os.path.getsize(os.path.join(OUT, f)) // 1024 for f in sorted(os.listdir(OUT))}, "KB")

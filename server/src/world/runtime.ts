@@ -14,7 +14,8 @@ interface Live {
   walk: { points: Vec2[]; startedAt: number; durationMs: number } | null;
   talked: Set<string>; deals: Record<string, Deal>; activeAt: number;
 }
-const WALK_SPEED = 9;
+/** Metres per second: a brisk walk, so people move the way people do. */
+const WALK_SPEED = 2.4;
 const live = new Map<string, Live>();
 const loading = new Map<string, Promise<Live>>();
 

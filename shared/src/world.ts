@@ -110,6 +110,13 @@ export function findBooths(query: string): Booth[] {
   }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).map((r) => r.booth);
 }
 
+/** Planters, benches and signs on the plaza. Everyone walks around them. */
+export const OBSTACLES: { x: number; z: number; r: number }[] = [
+  ...[[-13.2, -10], [-13.2, 14.5], [17.4, -10.5], [17.4, 14.5], [-7, 24.4], [-14.6, -25], [15.4, -24.5]].map(([x, z]) => ({ x: x!, z: z!, r: 1.25 })),
+  ...[0, 1, 2, 3].map((i) => ({ x: FOUNTAIN.x + Math.cos(i * 1.571 + 0.785) * 12.4, z: FOUNTAIN.z + Math.sin(i * 1.571 + 0.785) * 12.4, r: 1.2 })),
+  ...[0, 1, 2, 3].map((i) => ({ x: FOUNTAIN.x + Math.cos(i * 1.571) * 9.4, z: FOUNTAIN.z + Math.sin(i * 1.571) * 9.4, r: 0.75 })),
+  { x: -9.5, z: 2.5, r: 0.5 }, { x: 14.2, z: 6.5, r: 0.5 },
+];
 /** Wall segments with door gaps removed. Used for both drawing and collision. */
 export interface Wall { x0: number; z0: number; x1: number; z1: number }
 export function wallsOf(h: Hall): Wall[] {
@@ -139,7 +146,7 @@ function buildGrid(): Uint8Array {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const x = WORLD.minX + c + 0.5, z = WORLD.minZ + r + 0.5;
     const blocked =
-      Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < FOUNTAIN.r + 0.8 ||
+      Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < FOUNTAIN.r + 0.8 || OBSTACLES.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + 0.55) ||
       BOOTHS.some((b) => Math.abs(x - b.x) < BOOTH.w / 2 + 0.3 && Math.abs(z - b.z) < BOOTH.d / 2 + 0.3) ||
       walls.some((w) => x > w.x0 - CLEARANCE && x < w.x1 + CLEARANCE && z > w.z0 - CLEARANCE && z < w.z1 + CLEARANCE);
     grid[r * COLS + c] = blocked ? 1 : 0;
@@ -153,8 +160,9 @@ export function isWalkable(x: number, z: number): boolean {
   return c >= 0 && r >= 0 && c < COLS && r < ROWS && cached[r * COLS + c] === 0;
 }
 function clearLine(a: Vec2, b: Vec2): boolean {
-  const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.04);
-  for (let i = 1; i < steps; i++) if (!isWalkable(a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps)) return false;
+  const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz), n = Math.ceil(d / 0.04), px = d ? (-dz / d) * 0.08 : 0, pz = d ? (dx / d) * 0.08 : 0;
+  // Two parallel lines as well as the middle one, so a route never clips the corner of a blocked cell.
+  for (let i = 0; i <= n; i++) { const x = a[0] + (dx * i) / n, z = a[1] + (dz * i) / n, end = i === 0 || i === n; if (!isWalkable(x, z) || (!end && (!isWalkable(x + px, z + pz) || !isWalkable(x - px, z - pz)))) return false; }
   return true;
 }
 

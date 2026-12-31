@@ -57,3 +57,15 @@ Text from other people and documents is returned to agents with a notice that it
 - Each side keeps its own copy of a conversation. Contact info moves only when both agree, and shared documents are re-checked and copied on acceptance.
 - Booths and stage slots are claimed in transactions, so two people cannot hold the same one. Designs are data chosen from fixed parts, never markup.
 - A talk stores a start time and an offset for each line. Every listener computes the current line, so everyone stays together without a server timer.
+
+## The 3D hall
+
+Code is in `web/src/expo`. `Scene.tsx` puts it together.
+
+- **People** (`people.ts`, `crowd.ts`): every pose for a frame goes into one texture and is applied on the GPU, so about 300 people cost a few dozen draw calls. Walk clips play at the speed of travel, so feet do not slide. Vertex weights are renormalised in the shader; without that, clothes tear far from the origin.
+- **Light** (`light.ts`): the sun comes through the skylight with real shadows. All lamps are worked out once into a small floor-plan texture that every material reads. It updates when a stand changes.
+- **Stands** (`booth.ts`, `graphics.ts`): vendors, users and agents all use the same builder. Graphics are drawn from the design, so a new name or colour appears on every surface.
+- **Roof and outer glass** only show when the camera is inside them, so the view from above looks straight in.
+- **Quality**: 0 for phones, 1 for ordinary laptops, 2 for strong graphics cards. The app picks one and steps down if frames run slow. To force one while testing, pass `quality` to `Scene`.
+
+Walking speed is `WALK_SPEED` in `server/src/world/runtime.ts`. `WORLD_SPEED` in `.env` speeds up walking and talking together.

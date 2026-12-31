@@ -16,7 +16,7 @@ npm run dev                # terminal 2: API on 8787, web app on http://localhos
 
 No Java? [hidane](https://github.com/hidane-dev/hidane) is a third-party Firestore emulator that does not need it. The Storage emulator still needs Java for its rules.
 
-Sign in as `ayertey@example.test`, choose **New mission** and start the suggested one. About a minute later, five catalogues, five quotations and a report are in Documents.
+Sign in as `ayertey@example.test`, choose **New mission** and start the suggested one. Your agent walks at a natural pace and stops to talk, so it takes three to four minutes. Then five catalogues, five quotations and a report are in Documents.
 
 ## Commands
 
@@ -48,3 +48,7 @@ More: [architecture](docs/ARCHITECTURE.md), [Firebase setup and deployment](docs
 - The built-in demo agent and the "Ask" box follow fixed logic. They are not a language model. Open-ended work needs a connected AI agent.
 - Walking runs in the server process. With several instances, turn on session affinity and set `REDIS_URL`.
 - Booths are free to book. There is no payment step.
+
+## Graphics
+
+The hall picks a quality level for the device and steps down if frames run slow. Phones get the lightest version. Models, textures and people are listed with their licences in [CREDITS.md](CREDITS.md). To rebuild them, see the scripts in `assets-src/`. `web/lab.html` (development server only) shows the hall without sign-in and can step it frame by frame.
