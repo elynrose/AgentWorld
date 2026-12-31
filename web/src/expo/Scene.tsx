@@ -238,7 +238,7 @@ export const Env = ({ lighting }: { lighting: keyof typeof SKY }) => <Environmen
 function Effects({ quality }: { quality: Quality }) {
   linearTarget.value = quality ? 1 : 0;
   if (quality === 0) return null;
-  return <EffectComposer multisampling={quality === 2 ? 4 : 0} enableNormalPass={false}>
+  return <EffectComposer multisampling={4} enableNormalPass={false}>
     <N8AO aoRadius={0.9} distanceFalloff={0.6} intensity={quality === 2 ? 2.6 : 2.1} quality={quality === 2 ? 'high' : 'medium'} halfRes={quality < 2} color="#1a1512" />
     <Bloom intensity={0.32} luminanceThreshold={1.05} luminanceSmoothing={0.25} mipmapBlur radius={0.6} />
     <ToneMapping mode={ToneMappingMode.AGX} /><BrightnessContrast brightness={-0.015} contrast={0.16} /><HueSaturation saturation={0.12} hue={0} />{quality < 2 ? <SMAA /> : <></>}<Vignette offset={0.32} darkness={0.36} />
