@@ -1,6 +1,6 @@
 import { Environment, MapControls, PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -19,6 +19,7 @@ import { benches, cafeSeats, lamps, lowTables, breakoutSeats, chairs, olives, ou
 import { Label, PlaceLabels } from './labels';
 import { bakeLight, uniforms, type Lamp } from './light';
 import { Instances, wind, type Spot } from './models';
+import { Grade } from './grade';
 import { characterModel, linearTarget, loadAvatar, makeActor, root as people, setBadges, updatePeople, type Actor } from './people';
 import { Sky } from './sky';
 import { Reflections } from './reflection';
@@ -241,7 +242,7 @@ function Effects({ quality }: { quality: Quality }) {
   return <EffectComposer multisampling={4} enableNormalPass={false}>
     <N8AO aoRadius={0.9} distanceFalloff={0.6} intensity={quality === 2 ? 2.6 : 2.1} quality={quality === 2 ? 'high' : 'medium'} halfRes={quality < 2} color="#1a1512" />
     <Bloom intensity={0.32} luminanceThreshold={1.05} luminanceSmoothing={0.25} mipmapBlur radius={0.6} />
-    <ToneMapping mode={ToneMappingMode.AGX} /><BrightnessContrast brightness={-0.015} contrast={0.16} /><HueSaturation saturation={0.12} hue={0} />{quality < 2 ? <SMAA /> : <></>}<Vignette offset={0.32} darkness={0.36} />
+    <ToneMapping mode={ToneMappingMode.AGX} /><Grade />{quality < 2 ? <SMAA /> : <></>}<Vignette offset={0.32} darkness={0.36} />
   </EffectComposer>;
 }
 function guess(): Quality { const m = window.innerWidth < 760 || /Android|iPhone|iPad/i.test(navigator.userAgent); return m ? 0 : (navigator.hardwareConcurrency ?? 4) >= 8 && Math.min(devicePixelRatio, 2) * window.innerWidth < 4200 ? 2 : 1; }
