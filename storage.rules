@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Every upload goes through the backend, which validates the file first, so browsers
+// never write here. An owner may fetch their own file. Listing is off, and any path not
+// matched below (including other users' folders) is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/documents/{documentId}/{fileName} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+  }
+}

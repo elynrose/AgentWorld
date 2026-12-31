@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', system-ui, sans-serif;
+  --color-bg: #08090d; --color-panel: #0f1116; --color-raised: #171a21; --color-line: #262a34;
+  --color-text: #eff1f5; --color-muted: #a0a7b5;
+  --color-orange: #ff7a1f; --color-ink: #1a0d03; --color-green: #44cf7c; --color-red: #ff6b61; --color-blue: #6aa8ff; --color-amber: #f6b73c;
+}
+html { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; font-size: 15px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--font-display); font-variation-settings: 'wdth' 108; text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--color-orange); outline-offset: 2px; border-radius: 6px; }
+button, select, [role='button'] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+input, select, textarea { font: inherit; font-size: 16px; }
+@layer components {
+.field { width: 100%; background: var(--color-bg); border: 1px solid var(--color-line); border-radius: 10px; padding: 9px 12px; color: var(--color-text); min-height: 42px; }
+.field::placeholder { color: #747b8a; }
+.field:focus { border-color: var(--color-orange); outline: none; }
+input[type='color'].field { padding: 4px; width: 52px; }
+}
+.hud { background: rgb(11 13 18 / 0.86); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 14px; }
+.scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #343a47 transparent; }
+.prose-out table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.prose-out th, .prose-out td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+.prose-out th { color: var(--color-muted); font-weight: 500; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.toast { animation: rise 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
