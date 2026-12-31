@@ -20,7 +20,7 @@ function restore(): Setup {
 }
 
 export const sellers = (sector: string) => BOOTHS.filter((b) => b.sector === sector).sort((a, b) => a.number.localeCompare(b.number));
-export const useAgent = create<{ setup: Setup; kept: boolean; running: boolean; results: Result[]; requests: Request[] }>()(() => ({ setup: restore(), kept: true, running: false, results: [], requests: [] }));
+export const useAgent = create<{ setup: Setup; kept: boolean; running: boolean; results: Result[]; requests: Request[]; asking: { id: number; until: number } | null }>()(() => ({ setup: restore(), kept: true, running: false, results: [], requests: [], asking: null }));
 const me = () => useAgent.getState().setup, dress = (s: Setup) => set({ profile: { displayName: s.name.trim() || 'My agent', characterId: s.character } as never });
 export const agentName = () => me().name.trim() || 'My agent';
 export function change(p: Partial<Setup>) {
@@ -37,12 +37,18 @@ export function answer(id: number, yes: boolean) {
   const q = useAgent.getState().requests.find((r) => r.id === id); if (!q || q.status !== 'pending') return; const [field, text] = FIELD[q.gate]!;
   useAgent.setState((s) => ({ requests: s.requests.map((r) => (r.id === id ? { ...r, status: yes ? 'approved' : 'declined' } : r)) })); patch(q.boothId, { [field]: yes ? text : '' });
 }
+export const ANSWER_MS = 20_000;
 let asked = 0;
-/** Applies one rule. Returns what the agent may do now; "ask" also leaves a request for the user. */
-function gate(g: Gate, b: Booth, text: string) {
-  const mode = me().rules.gates[g], [field, done] = FIELD[g]!;
-  if (mode === 'ask') useAgent.setState((s) => ({ requests: [...s.requests, { id: ++asked, boothId: b.id, gate: g, text, status: 'pending' }] }));
-  patch(b.id, { [field]: mode === 'allow' ? done : mode === 'ask' ? 'waiting' : '' }); return mode;
+export const later = () => useAgent.setState({ asking: null });
+type Reply = 'allow' | 'never' | 'yes' | 'no' | 'later' | 'stopped';
+/** Applies one rule. "Ask" shows the question and waits; with no answer in time, it stays in Results and the agent moves on. */
+async function gate(g: Gate, b: Booth, text: string, turn: number): Promise<Reply> {
+  const mode = me().rules.gates[g], [field, done] = FIELD[g]!; patch(b.id, { [field]: mode === 'allow' ? done : mode === 'ask' ? 'waiting' : '' }); if (mode !== 'ask') return mode;
+  const id = ++asked, until = performance.now() + ANSWER_MS; useAgent.setState((s) => ({ requests: [...s.requests, { id, boothId: b.id, gate: g, text, status: 'pending' }], asking: { id, until } })); set({ status: `${agentName()} is waiting for your answer` });
+  for (;;) {
+    await wait(120); if (turn !== run) return 'stopped'; const { requests, asking } = useAgent.getState(), status = requests.find((q) => q.id === id)!.status;
+    if (status !== 'pending' || asking?.id !== id || performance.now() > until) { later(); set({ status: `At ${b.company}` }); return status === 'approved' ? 'yes' : status === 'declined' ? 'no' : 'later'; }
+  }
 }
 
 let run = 0;
@@ -54,12 +60,12 @@ export async function go(id: string, turn = ++run): Promise<boolean> {
   await wait(ms); if (turn !== run) return false; set({ walk: null, position: place.position, placeId: id, status: `At ${place.name}` }); return true;
 }
 export function stop() {
-  run++; useAgent.setState({ running: false }); const s = get();
+  run++; useAgent.setState({ running: false, asking: null }); const s = get();
   set({ walk: null, position: s.walk ? whereIs(s.position, s.walk).position : s.position, speech: null, status: 'Stopped.' });
 }
 export async function mission() {
   if (get().walk) stop(); const turn = ++run, { sector } = me(), list = sellers(sector); let met = 0; const want = Math.min(me().count, list.length);
-  useAgent.setState({ running: true, results: [], requests: [] }); set({ camera: 'follow', tracking: true, selection: null });
+  useAgent.setState({ running: true, results: [], requests: [], asking: null }); set({ camera: 'follow', tracking: true, selection: null });
   const talk = async (b: Booth, lines: [who: 'agent' | 'rep', text: string][]) => { for (const [who, text] of lines) { set({ speech: { boothId: b.id, speaker: who, name: who === 'agent' ? agentName() : b.rep, text } }); await wait(1200 + text.length * 38); if (turn !== run) return false; } return true; };
   for (const b of list) {
     if (met >= want) break;
@@ -72,13 +78,16 @@ export async function mission() {
     const limit = me().rules.maxQuoteTotal, over = limit !== null && total > limit; useAgent.setState((x) => ({ results: [...x.results, { ...base, outcome: over ? 'over' : 'saved', total, discount }] }));
     if (over) { if (!(await talk(b, [['agent', `Thank you, but that is above my limit of ${usd(limit)}. I cannot accept it.`]]))) return; set({ speech: null, status: `Turned down ${b.company}: over your limit.` }); await wait(1200); if (turn !== run) return; continue; }
     if (me().question.trim() && !(await talk(b, [['agent', me().question.trim()], ['rep', 'I will put the answer in writing with your quotation.']]))) return;
-    const share = gate('shareContact', b, `Swap contact details with ${b.rep} at ${b.company}`);
-    if (!(await talk(b, share === 'allow' ? [['agent', 'Here is our contact card. May I have yours?'], ['rep', 'Of course. Here you go.']] : share === 'ask' ? [['rep', 'Could I have your contact details?'], ['agent', `I will ask ${agentName()} first.`]] : [['rep', 'Could I have your contact details?'], ['agent', 'Sorry, I am not allowed to share those.']]))) return;
-    const follow = gate('followUp', b, `Agree to a follow-up call with ${b.rep} at ${b.company} next week`);
-    if (!(await talk(b, [['rep', 'Shall we have a call next week?'], ['agent', follow === 'allow' ? 'Yes, please put it in the calendar.' : follow === 'ask' ? 'I need an OK for that. You will hear from us.' : 'No follow-ups for now, thank you.']]))) return;
+    const ask = () => me().rules.gates, hold = 'One moment, let me check that.', missed = 'I have no answer yet. You will hear from us.';
+    if (!(await talk(b, ask().shareContact === 'allow' ? [['agent', 'Here is our contact card. May I have yours?'], ['rep', 'Of course. Here you go.']] : [['rep', 'Could I have your contact details?'], ...(ask().shareContact === 'ask' ? [['agent', hold] as ['agent', string]] : [])]))) return;
+    const share = await gate('shareContact', b, `Swap contact details with ${b.rep} at ${b.company}?`, turn); if (share === 'stopped') return;
+    if (share !== 'allow' && !(await talk(b, share === 'yes' ? [['agent', 'Yes. Here is our contact card.'], ['rep', 'Thank you. Here is mine.']] : [['agent', share === 'later' ? missed : share === 'no' ? 'Sorry, not this time.' : 'Sorry, I am not allowed to share those.']]))) return;
+    if (!(await talk(b, [['rep', 'Shall we have a call next week?'], ...(ask().followUp === 'ask' ? [['agent', hold] as ['agent', string]] : [])]))) return;
+    const follow = await gate('followUp', b, `Agree to a follow-up call with ${b.rep} at ${b.company} next week?`, turn); if (follow === 'stopped') return;
+    if (!(await talk(b, [['agent', follow === 'allow' || follow === 'yes' ? 'Yes, please put it in the calendar.' : follow === 'later' ? missed : 'No follow-ups for now, thank you.']]))) return;
     set({ speech: null, status: `Saved the ${b.company} quotation. ${met} of ${want}` }); await wait(900); if (turn !== run) return;
   }
   const best = useAgent.getState().results.filter((r) => r.outcome === 'saved').sort((a, b) => a.total - b.total)[0], b = best && BOOTHS.find((x) => x.id === best.boothId);
-  if (b) gate('booking', b, `Book a meeting with ${b.rep} at ${b.company}, who gave the lowest total, today at 15:30`);
+  if (b && (await gate('booking', b, `Book a meeting with ${b.rep} at ${b.company} today at 15:30? They gave the lowest total.`, turn)) === 'stopped') return;
   run++; useAgent.setState({ running: false }); set({ speech: null, status: best ? `Mission complete. Lowest total: ${best.company}, ${usd(best.total)}.` : 'Mission complete. No quotation fitted your rules.' });
 }

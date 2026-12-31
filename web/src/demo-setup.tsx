@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { GATES, type Gate } from '../../shared/src/rules';
 import { CHARACTERS } from '../../shared/src/world';
-import { SECTORS, answer, change, changeRules, mission, sellers, stop, usd, useAgent } from './demo-agent';
+import { ANSWER_MS, SECTORS, answer, change, changeRules, later, mission, sellers, stop, usd, useAgent } from './demo-agent';
 import { Badge, Button, Field } from './ui/kit';
 
 export type Tab = 'agent' | 'mission' | 'rules' | 'results';
@@ -42,15 +42,24 @@ function Mission({ started }: { started: () => void }) {
 function Rules() {
   const { rules: r, sector } = useAgent((x) => x.setup), names = [...new Set([...sellers(sector).map((b) => b.company), ...r.avoidCompanies])];
   const row = (g: Gate) => <fieldset key={g}><legend className="mb-1.5">{GATES[g]}</legend><div className="grid grid-cols-3 rounded-[10px] bg-bg p-1 text-[14px]">{([['allow', 'Allow'], ['ask', 'Ask me'], ['never', 'Never']] as const).map(([v, l]) => <label key={v} className={`grid min-h-[38px] cursor-pointer place-items-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-orange ${r.gates[g] === v ? 'bg-[#2a2f3a] font-semibold text-text' : 'text-muted'}`}><input type="radio" className="sr-only" name={g} checked={r.gates[g] === v} onChange={() => changeRules({ gates: { ...r.gates, [g]: v } })} />{l}</label>)}</div></fieldset>;
-  return <div className="space-y-6"><p className="text-muted">Changes apply to your agent's next step, even during a mission.</p><div className="space-y-4">{USED.map(row)}</div>
+  return <div className="space-y-6"><p className="text-muted">Changes apply to your agent's next step. With "Ask me", the question pops up and your agent waits 20 seconds. After that it moves on, and you can still answer in Results.</p><div className="space-y-4">{USED.map(row)}</div>
     <Field label="Highest quotation to accept, in dollars"><input className="field" type="number" min={1} inputMode="numeric" placeholder="No limit" value={r.maxQuoteTotal ?? ''} onChange={(e) => changeRules({ maxQuoteTotal: Number(e.target.value) > 0 ? Number(e.target.value) : null })} /></Field>
     <fieldset><legend className="mb-1.5 text-[14px] text-muted">Companies to avoid</legend><div className="flex flex-wrap gap-2">{names.map((c) => { const on = r.avoidCompanies.includes(c); return <button key={c} type="button" aria-pressed={on} onClick={() => changeRules({ avoidCompanies: on ? r.avoidCompanies.filter((x) => x !== c) : [...r.avoidCompanies, c] })} className={`min-h-[40px] rounded-full border px-3.5 text-[14px] ${on ? 'border-red/60 bg-red/12 text-red line-through' : 'border-line hover:border-[#48505f]'}`}>{c}</button>; })}</div></fieldset>
     <div className="space-y-4 border-t border-line pt-5"><Title note="Saved here, but only the full app uses them.">Not needed on this mission</Title>{REST.map(row)}</div></div>;
 }
 function Results({ setTab }: { setTab: (t: Tab) => void }) {
-  const { results, requests, running } = useAgent(), open = requests.filter((q) => q.status === 'pending'), kept = results.filter((r) => r.outcome === 'saved'), low = kept.length ? Math.min(...kept.map((r) => r.total)) : 0;
+  const { results, requests, running, asking } = useAgent(), open = requests.filter((q) => q.status === 'pending' && q.id !== asking?.id), kept = results.filter((r) => r.outcome === 'saved'), low = kept.length ? Math.min(...kept.map((r) => r.total)) : 0;
   if (!results.length) return <div className="py-10 text-center"><p className="font-semibold">{running ? 'Your agent is on its way' : 'No results yet'}</p><p className="mx-auto mt-1 max-w-[34ch] text-muted">Quotations and anything that needs your OK appear here.</p>{!running && <Button className="mt-4" onClick={() => setTab('mission')}>Set up a mission</Button>}</div>;
   return <div className="space-y-6">{open.length > 0 && <section className="space-y-3"><Title>Waiting for your OK</Title><ul className="space-y-3">{open.map((q) => <li key={q.id} className="rounded-xl bg-raised p-3.5"><p>{q.text}</p><div className="mt-3 flex gap-2"><Button tone="primary" className="flex-1" onClick={() => answer(q.id, true)}>Approve</Button><Button className="flex-1" onClick={() => answer(q.id, false)}>Decline</Button></div></li>)}</ul></section>}
     <section><Title>Companies</Title><ul className="mt-2">{results.map((r) => <li key={r.boothId} className="border-b border-line py-3.5 last:border-0"><div className="flex items-start justify-between gap-3"><b className="font-semibold">{r.company}</b>{r.outcome === 'skipped' ? <Badge>Skipped</Badge> : r.outcome === 'over' ? <Badge tone="bad">Over your limit</Badge> : r.total === low && kept.length > 1 ? <Badge tone="ok">Lowest total</Badge> : null}</div>
       {r.outcome === 'skipped' ? <p className="text-[14px] text-muted">On your avoid list</p> : <><p className="text-[18px] font-semibold tabular-nums">{usd(r.total)}</p><p className="text-[14px] text-muted">{r.discount}% off, {r.warranty}-year warranty, delivery in {r.delivery} days</p>{[r.contact, r.followUp, r.meeting].filter((x) => x && x !== 'waiting').map((x) => <p key={x} className="text-[14px] text-green">{x}</p>)}</>}</li>)}</ul></section></div>;
+}
+/** The question itself, on top of the hall. It does not take the keyboard away from whatever you are typing. */
+export function Ask({ beside }: { beside: boolean }) {
+  const asking = useAgent((s) => s.asking), q = useAgent((s) => s.requests.find((r) => r.id === s.asking?.id)), name = useAgent((s) => s.setup.name.trim() || 'My agent'); if (!asking || !q) return null;
+  return <div className={`absolute inset-x-3 bottom-3 z-40 mx-auto max-w-[460px] ${beside ? 'lg:right-[432px]' : ''}`}><section key={asking.id} role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text" className="toast overflow-hidden rounded-2xl border border-orange bg-panel">
+    <div className="p-4"><h2 id="ask-title" className="text-[14px] font-semibold text-orange">{name} is asking you</h2><p id="ask-text" role="alert" className="mt-1 text-[18px] font-semibold leading-snug">{q.text}</p>
+      <div className="mt-4 grid grid-cols-2 gap-2"><Button tone="primary" className="min-h-[48px] text-[16px]" onClick={() => answer(q.id, true)}>Yes</Button><Button className="min-h-[48px] text-[16px]" onClick={() => answer(q.id, false)}>No</Button></div>
+      <div className="mt-1 grid grid-cols-2 gap-2"><Button tone="quiet" onClick={later}>Decide later</Button><Button tone="quiet" onClick={stop}>Stop mission</Button></div></div>
+    <div aria-hidden className="h-1 bg-raised"><div className="countdown h-full origin-left bg-orange" style={{ animationDuration: `${ANSWER_MS}ms` }} /></div></section></div>;
 }

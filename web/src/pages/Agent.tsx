@@ -5,7 +5,8 @@ import type { ContactDetails } from '../../../shared/src/types';
 import { api } from '../lib/api';
 import { useDoc, useList, useMine } from '../lib/data';
 import { ago } from '../lib/format';
-import { attempt, toast, useStore } from '../lib/store';
+import { decideApproval } from '../lib/approvals';
+import { attempt, useStore } from '../lib/store';
 import { ActionButton, Badge, Button, Field, Loading, Page, Panel } from '../ui/kit';
 
 interface Key { keyId: string; label: string; scopes: string[]; createdAt: number; lastUsedAt: number | null }
@@ -15,7 +16,7 @@ export default function Agent() {
 function Approvals() {
   const mine = useMine(), list = useList<Approval>({ path: mine('approvals'), order: 'createdAt', size: 30 }), pending = list.items.filter((a) => a.status === 'pending'), done = list.items.filter((a) => a.status !== 'pending').slice(0, 5);
   if (!list.items.length) return null;
-  return <Panel title={pending.length ? 'Waiting for your OK' : 'Recent requests'}><ul className="space-y-3">{pending.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised p-3.5"><div className="min-w-0 max-w-[62ch]"><p className="break-words">{a.summary}</p><p className="text-[13px] text-muted">Asked {ago(a.createdAt as never)}</p></div><div className="flex gap-2">{([['Approve', 'primary', true], ['Decline', 'plain', false]] as const).map(([l, t, approve]) => <ActionButton key={l} tone={t} run={() => attempt(async () => { const r = await api<{ status: string; result: string | null }>('POST', `/agent/approvals/${a.id}`, { approve }); toast(r.status === 'failed' ? `Approved, but it did not work: ${r.result}` : approve ? 'Approved and done.' : 'Declined.', r.status === 'failed' ? 'bad' : 'ok'); })}>{l}</ActionButton>)}</div></li>)}
+  return <Panel title={pending.length ? 'Waiting for your OK' : 'Recent requests'}><ul className="space-y-3">{pending.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised p-3.5"><div className="min-w-0 max-w-[62ch]"><p className="break-words">{a.summary}</p><p className="text-[13px] text-muted">Asked {ago(a.createdAt as never)}</p></div><div className="flex gap-2">{([['Approve', 'primary', true], ['Decline', 'plain', false]] as const).map(([l, t, approve]) => <ActionButton key={l} tone={t} run={() => decideApproval(a.id, approve)}>{l}</ActionButton>)}</div></li>)}
     {done.map((a) => <li key={a.id} className="flex items-center justify-between gap-3 px-1 text-[14px]"><span className="min-w-0 truncate text-muted">{a.summary}</span><Badge tone={a.status === 'approved' ? 'ok' : a.status === 'failed' ? 'bad' : 'none'}>{a.status === 'approved' ? 'Approved' : a.status === 'failed' ? 'Did not work' : 'Declined'}</Badge></li>)}</ul></Panel>;
 }
 function Rules() {
