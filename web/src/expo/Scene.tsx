@@ -196,7 +196,7 @@ export const lab: { gl?: THREE.WebGLRenderer; posed?: boolean;  camera: null | {
 function Rig({ manual }: { manual?: boolean }) {
   const { camera, size, gl } = useThree(); if (manual) lab.gl = gl;
   const controls = useRef<Controls>(null), mode = useStore((s) => s.camera), narrow = size.width < 700, look = useRef(new THREE.Vector3()), want = useRef(new THREE.Vector3()), aim = useRef(new THREE.Vector3()), last = useRef(now()), shot = useRef({ id: '', side: 1 }), reach = useRef(4.3);
-  useEffect(() => { const c = camera as THREE.PerspectiveCamera; c.fov = mode === 'overview' ? 32 : 46; c.updateProjectionMatrix(); if (mode === 'overview') { const k = narrow ? 1.15 : 1; camera.position.set(me.x + 15 * k, 34 * k, me.z + 40 * k); controls.current?.target.set(me.x, 0, me.z - 2); } else { camera.position.set(me.x - Math.sin(me.heading) * 5, 2.7, me.z - Math.cos(me.heading) * 5); aim.current.set(me.x, 1.5, me.z); } }, [mode, narrow]);
+  useEffect(() => { const c = camera as THREE.PerspectiveCamera; c.fov = mode === 'overview' ? 32 : narrow ? 64 : 46; c.updateProjectionMatrix(); if (mode === 'overview') { const k = narrow ? 1.15 : 1; camera.position.set(me.x + 15 * k, 34 * k, me.z + 40 * k); controls.current?.target.set(me.x, 0, me.z - 2); } else { camera.position.set(me.x - Math.sin(me.heading) * 5, 2.7, me.z - Math.cos(me.heading) * 5); aim.current.set(me.x, 1.5, me.z); } }, [mode, narrow]);
   useFrame(() => {
     const t = now(), dt = Math.min(0.5, Math.max(0, (t - last.current) / 1000)); last.current = t;
     if (lab.camera) { const c = camera as THREE.PerspectiveCamera; camera.position.set(...lab.camera.p); if (lab.camera.fov && c.fov !== lab.camera.fov) { c.fov = lab.camera.fov; c.updateProjectionMatrix(); } camera.lookAt(...lab.camera.t); return; }
@@ -208,7 +208,7 @@ function Rig({ manual }: { manual?: boolean }) {
         const cost = (sx: number) => { let n = 0; for (const a of standing.list) { if (a.action === 'sit' || Math.hypot(a.x - me.x, a.z - me.z) < 0.3) continue; for (let k = 0; k <= 1; k += 0.125) { const x = me.x + sx * 2.9 * (1 - k), z = me.z + 1.9 - k * 2.6, d = Math.hypot(a.x - x, a.z - z); if (d < 0.62) n += 1.4 - k; } } return n; };
         shot.current = { id: at, side: cost(1) <= cost(-1) ? 1 : -1 };
       }
-      const q = shot.current.side; want.current.set(me.x + q * 2.9, 1.95, me.z + 1.9); look.current.set(me.x - q * 0.25, 1.36, me.z - 1.25);
+      const q = shot.current.side; if (narrow) { want.current.set(me.x + q * 2.75, 1.85, me.z + 2.3); look.current.set(me.x + q * 0.05, 1.22, me.z - 0.95); } else { want.current.set(me.x + q * 2.9, 1.95, me.z + 1.9); look.current.set(me.x - q * 0.25, 1.36, me.z - 1.25); }
     }
     else { const h = HALLS.find((q) => me.x > q.x0 && me.x < q.x1 && me.z > q.z0 && me.z < q.z1); 
       // Come closer when a tree or a person would be between the camera and the agent.

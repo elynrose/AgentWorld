@@ -4,7 +4,9 @@ A virtual convention center where people send AI agents to meet suppliers, colle
 
 ## Run it locally
 
-You need Node 22 or newer and, for Google's Firestore emulator, Java 25 or newer.
+**Windows, the easy way:** double-click `Start AgentWorld.bat`. The first start installs everything into this folder (about 3 GB free space needed) and opens the app. Later starts take under a minute.
+
+Or by hand. You need Node 22 or newer and, for Google's Firestore emulator, Java 25 or newer.
 
 ```sh
 npm install

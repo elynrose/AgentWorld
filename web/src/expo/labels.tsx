@@ -14,8 +14,8 @@ export function Label({ at, z = 10, children }: { at: Anchor; z?: number; childr
 export function PlaceLabels() {
   useFrame(({ camera, size }) => {
     for (const [el, at] of labels) {
-      v.set(...at.current()).project(camera); const show = v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
-      el.style.visibility = show ? 'visible' : 'hidden'; if (show) el.style.transform = `translate(${(((v.x + 1) / 2) * size.width).toFixed(1)}px, ${(((1 - v.y) / 2) * size.height).toFixed(1)}px) translate(-50%, -50%)`;
+      v.set(...at.current()).project(camera); const z = Number(el.style.zIndex), show = v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
+      el.style.visibility = show ? 'visible' : 'hidden'; const half = Math.min(el.offsetWidth / 2 + 8, size.width / 2), x = ((v.x + 1) / 2) * size.width, px = z >= 20 ? Math.max(half, Math.min(size.width - half, x)) : x; if (show) el.style.transform = `translate(${px.toFixed(1)}px, ${(((1 - v.y) / 2) * size.height).toFixed(1)}px) translate(-50%, -50%)`;
     }
   });
   return null;

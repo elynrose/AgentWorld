@@ -10,3 +10,5 @@ dist/
 *service-account*.json
 *serviceAccount*.json
 *-firebase-adminsdk-*.json
+demo-dist/
+.tools/
