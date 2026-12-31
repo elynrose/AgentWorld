@@ -12,3 +12,4 @@ dist/
 *-firebase-adminsdk-*.json
 demo-dist/
 .tools/
+firebase.local.json
